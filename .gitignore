@@ -1,0 +1,43 @@
+# Godot: editor cache, imported assets, C# build output (rebuilt automatically)
+.godot/
+.mono/
+*.tmp
+*.translation
+
+# Exported games, and the 100 MB export template (see README)
+# The .gdignore files stay, so Godot keeps skipping these folders.
+/build/*
+!/build/.gdignore
+/_export_template/*
+!/_export_template/.gdignore
+*.pck
+
+# C# / .NET
+bin/
+obj/
+*.user
+*.suo
+*.binlog
+TestResults/
+
+# Editors and tools
+.vs/
+.vscode/
+.idea/
+*.DotSettings.user
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+*.pfx
+*.keystore
+
+# Windows, macOS
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Logs
+*.log

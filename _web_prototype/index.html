@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Art of War RTS: prototype</title>
+<style>
+  :root {
+    --paper: #efe6cf; --paper2: #e4d8b4; --ink: #2b2420; --muted: #6d5f50; --line: #c9b994;
+    --blue: #2f5d8a; --red: #a8322d; --gold: #d9a521; --green: #3f7a45; --panel: #f5eedc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2a231c; color: var(--ink); font-family: Georgia, 'Times New Roman', serif; overflow: hidden; }
+  button { font-family: inherit; cursor: pointer; }
+  #app { display: grid; grid-template-rows: 46px 1fr; grid-template-columns: 1fr 360px; height: 100vh; }
+  #top { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 0 12px; background: #2b2420; color: #efe6cf; border-bottom: 2px solid #8a6d4d; }
+  #top .title { font-size: 18px; letter-spacing: 0.5px; font-weight: bold; color: #f0d48a; margin-right: 6px; white-space: nowrap; }
+  #top .stat { font-size: 13px; white-space: nowrap; }
+  #speedBtns { white-space: nowrap; }
+  #top { overflow: hidden; }
+  #top .stat b { color: #fff; }
+  #top .grow { flex: 1; }
+  .tbtn { background: #4a3d31; color: #efe6cf; border: 1px solid #8a6d4d; border-radius: 4px; padding: 4px 9px; font-size: 13px; }
+  .tbtn:hover { background: #5d4c3c; }
+  .tbtn.on { background: #d9a521; color: #2b2420; border-color: #f0d48a; }
+  .meter { display: inline-block; width: 70px; height: 9px; background: #4a3d31; border-radius: 3px; vertical-align: middle; overflow: hidden; margin-left: 4px; }
+  .meter i { display: block; height: 100%; }
+  #view { position: relative; overflow: hidden; }
+  #cv { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  #side { background: var(--panel); border-left: 2px solid #8a6d4d; overflow-y: auto; overflow-x: hidden; padding: 10px 12px 20px; font-size: 13.5px; }
+  #side h2 { font-size: 16px; margin: 6px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  #side h3 { font-size: 14px; margin: 12px 0 6px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tab { flex: 1; background: var(--paper2); border: 1px solid var(--line); border-radius: 4px 4px 0 0; padding: 5px 4px; font-size: 12.5px; color: var(--ink); }
+  .tab.on { background: #fff8e6; font-weight: bold; border-bottom-color: #fff8e6; }
+  .tab .badge { background: var(--red); color: #fff; border-radius: 8px; padding: 0 5px; font-size: 10px; margin-left: 3px; }
+  .btn { background: #fff8e6; border: 1px solid #a38e68; border-radius: 4px; padding: 5px 8px; font-size: 13px; color: var(--ink); margin: 2px 2px 2px 0; }
+  .btn:hover { background: #fff; border-color: var(--ink); }
+  .btn.primary { background: var(--blue); color: #fff; border-color: #1d3d5e; font-weight: bold; }
+  .btn.primary:hover { background: #3a6fa3; }
+  .btn.on { background: var(--gold); border-color: #8a6d1d; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .orders { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .orders .btn { text-align: left; margin: 0; }
+  .orders .btn kbd { float: right; font-size: 11px; color: var(--muted); font-family: monospace; }
+  .unitcard { background: #fff8e6; border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px; margin-bottom: 6px; }
+  .unitcard .nm { font-weight: bold; }
+  .unitcard .sub { color: var(--muted); font-size: 12px; }
+  .bar { height: 7px; background: #ddd0ad; border-radius: 3px; overflow: hidden; margin: 2px 0 4px; }
+  .bar i { display: block; height: 100%; }
+  .row { display: flex; justify-content: space-between; font-size: 12.5px; }
+  .hint { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+  .report { border-left: 4px solid #aaa; background: #fff8e6; padding: 5px 8px; margin-bottom: 5px; border-radius: 0 4px 4px 0; cursor: pointer; }
+  .report.new { box-shadow: 0 0 0 2px rgba(217,165,33,0.6); }
+  .report .meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .report.false { opacity: 0.6; text-decoration: line-through; }
+  .stars { color: #b8860b; letter-spacing: 1px; }
+  #log { position: absolute; left: 10px; bottom: 10px; width: min(560px, 60%); pointer-events: none; display: flex; flex-direction: column; gap: 3px; }
+  #log div { background: rgba(43,36,32,0.82); color: #efe6cf; padding: 4px 9px; border-radius: 4px; font-size: 13px; border-left: 4px solid #8a6d4d; animation: fade 12s forwards; }
+  #log div.good { border-left-color: #6fbf73; }
+  #log div.bad { border-left-color: #e8643c; }
+  @keyframes fade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+  #tip { position: absolute; pointer-events: none; background: rgba(43,36,32,0.92); color: #efe6cf; font-size: 12px; padding: 5px 8px; border-radius: 4px; max-width: 280px; display: none; line-height: 1.35; z-index: 5; }
+  #pausedBadge { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(43,36,32,0.85); color: #f0d48a; padding: 4px 14px; border-radius: 4px; font-size: 14px; letter-spacing: 2px; display: none; pointer-events: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(30,24,18,0.86); display: none; align-items: flex-start; justify-content: center; z-index: 20; overflow-y: auto; padding: 30px 12px; }
+  .overlay.show { display: flex; }
+  .sheet { background: var(--paper); border: 2px solid #8a6d4d; border-radius: 8px; max-width: 900px; width: 100%; padding: 26px 34px 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+  .sheet h1 { margin: 0 0 4px; font-size: 30px; }
+  .sheet h2 { font-size: 20px; margin: 22px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .sheet p, .sheet li { line-height: 1.5; }
+  .quote { font-style: italic; color: #4a3d31; border-left: 3px solid var(--gold); padding: 2px 0 2px 12px; margin: 6px 0; }
+  .tp { background: #fff8e6; border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; }
+  .tp .day { font-weight: bold; color: var(--muted); font-size: 13px; }
+  .tp.good { border-left: 5px solid var(--green); }
+  .tp.bad { border-left: 5px solid var(--red); }
+  .tag { display: inline-block; background: #2b2420; color: #f0d48a; font-size: 11.5px; border-radius: 3px; padding: 1px 7px; margin-right: 4px; }
+  table.t { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  table.t td, table.t th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+  table.t th { color: var(--muted); font-weight: normal; }
+  .factor-lead-you { color: var(--blue); font-weight: bold; }
+  .factor-lead-enemy { color: var(--red); font-weight: bold; }
+  .check { color: var(--green); font-weight: bold; }
+  .uncheck { color: #b9a98e; }
+  .menu-btns { display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 24px 0 8px; }
+  .menu-btns .btn { font-size: 16px; padding: 10px; }
+  .big { font-size: 40px; font-weight: bold; color: var(--blue); }
+  .ranks li.me { font-weight: bold; color: var(--blue); }
+  .nb { border: 1px solid var(--line); background: #fff8e6; border-radius: 6px; padding: 10px 14px; margin-bottom: 8px; }
+  .nb.locked { opacity: 0.55; }
+  .faultbtns .btn { margin: 3px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 1000px) { #app { grid-template-columns: 1fr 300px; } .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <span class="title">The Art of War</span>
+    <span class="stat" id="tDay">Planning</span>
+    <span id="speedBtns">
+      <button class="tbtn" data-speed="0" title="Pause (Space)">❚❚</button>
+      <button class="tbtn" data-speed="1" title="Normal speed (1)">1×</button>
+      <button class="tbtn" data-speed="2" title="Fast (2)">2×</button>
+      <button class="tbtn" data-speed="4" title="Faster (3)">4×</button>
+    </span>
+    <span class="stat" title="Every day in the field costs money. At zero, unpaid soldiers desert.">Treasury <b id="tTreas">1500</b></span>
+    <span class="stat" title="Public support at home. At zero the war is called off and you lose.">Support <span class="meter"><i id="tSup"></i></span> <b id="tSupN"></b></span>
+    <span class="stat" title="Rumours of the enemy court's will to keep fighting. When it breaks, he may surrender.">Enemy resolve: <b id="tRes">Firm</b></span>
+    <span class="stat">Objective: <select id="tObj" style="font-family:inherit;font-size:12px"></select></span>
+    <span class="grow"></span>
+    <button class="tbtn" id="bReports" title="Show report markers on the map">Report markers</button>
+    <button class="tbtn" id="bHelp">How to play</button>
+    <button class="tbtn" id="bMenu">Menu</button>
+  </div>
+  <div id="view">
+    <canvas id="cv"></canvas>
+    <div id="log"></div>
+    <div id="tip"></div>
+    <div id="pausedBadge">PAUSED</div>
+  </div>
+  <div id="side"></div>
+</div>
+
+<div class="overlay show" id="menu"><div class="sheet" id="menuSheet"></div></div>
+<div class="overlay" id="help"><div class="sheet" id="helpSheet"></div></div>
+<div class="overlay" id="debrief"><div class="sheet" id="debriefSheet"></div></div>
+<div class="overlay" id="notebook"><div class="sheet" id="notebookSheet"></div></div>
+
+<script src="js/data.js"></script>
+<script src="js/map.js"></script>
+<script src="js/game.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

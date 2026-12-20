@@ -1,0 +1,11 @@
+# Same line endings in the repository on every PC
+* text=auto
+*.sln text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+*.wav binary
+*.ogg binary
+*.glb binary
